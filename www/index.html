@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Baatly</title>
+<style>
+:root{--bg:#fff;--fg:#17202a;--card:#eef1f4;--me:#d5f3e5;--ac:#0b7a5b;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#101418;--fg:#e8edf2;--card:#1c232a;--me:#144536;--ac:#3ccf9f}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:16px system-ui;background:var(--bg);color:var(--fg);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+section{display:flex;flex-direction:column;height:100%;padding:10px;gap:8px}[hidden]{display:none!important}
+input,button{font:inherit;padding:11px;border-radius:12px;border:1px solid var(--card);background:var(--card);color:var(--fg)}
+button{color:var(--ac);font-weight:600}header,form.row{display:flex;gap:8px;align-items:center}header b,form.row input{flex:1;min-width:0}
+.list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}.list button{text-align:left;color:var(--fg)}
+.msg{background:var(--card);padding:8px 12px;border-radius:14px;max-width:80%;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{background:var(--me);align-self:flex-end}small{opacity:.6}.msg img,.msg video,.msg audio{display:block;max-width:100%}.msg a{color:var(--ac)}
+</style></head><body>
+<section id="auth"><h1>💬 Baatly</h1><input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Password (8+)">
+<input id="uname" placeholder="Username (sirf register ke liye)"><button id="login">Login</button><button id="register">Register</button></section>
+<section id="home" hidden><header><b id="me"></b><button id="bio">Bio</button><button id="logout">Logout</button></header>
+<input id="search" placeholder="Username search"><div id="chats" class="list"></div></section>
+<section id="chat" hidden><header><button id="back">←</button><b id="title"></b><small id="status"></small></header>
+<div id="msgs" class="list"></div><form id="send" class="row"><input id="file" type="file" hidden><button type="button" id="attach">📎</button><input id="text" maxlength="4000" placeholder="Message" autocomplete="off"><button>Send</button></form></section>
+<script src="supabase.js"></script><script src="config.js"></script><script src="app.js"></script></body></html>

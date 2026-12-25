@@ -1,0 +1,3 @@
+{"name":"baatly","version":"0.1.0","private":true,
+"dependencies":{"@supabase/supabase-js":"^2","@capacitor/core":"^8","@capacitor/android":"^8"},
+"devDependencies":{"@capacitor/cli":"^8"}}
