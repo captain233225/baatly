@@ -59,6 +59,7 @@ revoke all on public.profiles, public.chats, public.chat_members, public.message
 grant select, update(bio) on public.profiles to authenticated;
 grant select on public.chat_members to authenticated;
 grant select, insert(chat_id,body) on public.messages to authenticated;
+revoke execute on function public.new_user() from public, anon, authenticated;
 revoke execute on function public.start_chat, public.mark_read, public.my_chats, public.is_member from public, anon;
 grant execute on function public.start_chat, public.mark_read, public.my_chats, public.is_member to authenticated;
 

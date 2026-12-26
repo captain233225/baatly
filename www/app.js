@@ -1,4 +1,6 @@
-window.onerror = (m, s, l) => alert('JS error: ' + m + ' @' + l);
+window.onunhandledrejection = e => console.error(e.reason);
+window.onerror = m => alert('Error: ' + m);
+let replying = null, editing = null;
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 const urls = new Map();
@@ -9,13 +11,8 @@ const check = ({data, error}) => { if (error) { alert(error.message); throw erro
 const status = () => { $('status').textContent = cur && online[cur.other_id] ? 'online' : 'offline'; };
 
 $('login').onclick = async () => {
-  try {
-    const r = await sb.auth.signInWithPassword({email:$('email').value, password:$('pass').value});
-    if (r.error) return alert('Login error: ' + r.error.message);
-    start();
-  } catch (e) {
-    alert('Network error: ' + e.name + ' | ' + e.message);
-  }
+  try { check(await sb.auth.signInWithPassword({email:$('email').value.trim(), password:$('pass').value})); await start(); }
+  catch (e) { console.error(e); }
 };
 $('register').onclick = async () => {
   const username = $('uname').value.trim().toLowerCase();
@@ -65,7 +62,7 @@ $('search').oninput = async () => {
 };
 
 function open(c) {
-  cur = c; $('title').textContent = '@' + c.username; $('msgs').replaceChildren(); show('chat'); status();
+  cur = c; reset(); $('title').textContent = '@' + c.username; $('msgs').replaceChildren(); show('chat'); status();
   room = sb.channel('chat:' + c.chat_id, {config:{private:true}});
   room.on('broadcast', {event:'typing'}, () => { $('status').textContent = 'typing…'; clearTimeout(typingTimer); typingTimer = setTimeout(status, 2000); }).subscribe();
   load();
@@ -83,7 +80,11 @@ async function load() {
     if (m.file_path) d.append(media(m));
     const t = new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
     d.append(el('small', `  ${t}${mine ? (new Date(other.last_read_at) >= new Date(m.created_at) ? ' ✓✓' : ' ✓') : ''}`));
-    if (mine) { const x = el('small', '  🗑'); x.onclick = () => remove(m); d.append(x); }
+    if (m.edited_at) d.append(el('small', ' edited'));
+    const r = Object.values(m.reactions || {}).join(' ');
+    if (r) d.append(el('div', r));
+    if (m.reply_to) { const q = msgs.find(x => x.id === m.reply_to); d.prepend(el('small', q ? q.body.slice(0,60) : 'Purana ya delete hua message', 'quote')); }
+    d.onclick = e => { if (!['A','VIDEO','AUDIO'].includes(e.target.tagName)) actions(m); };
     return d;
   }));
   $('msgs').scrollTop = $('msgs').scrollHeight;
@@ -92,8 +93,10 @@ async function load() {
 $('send').onsubmit = async e => {
   e.preventDefault(); const body = $('text').value.trim(); if (!body) return;
   $('text').value = '';
-  const {error} = await sb.from('messages').insert({chat_id:cur.chat_id, body});
-  if (error) { $('text').value = body; alert(error.message); } else load();
+  const {error} = editing
+    ? await sb.rpc('edit_message', {m:editing.id, t:body})
+    : await sb.from('messages').insert({chat_id:cur.chat_id, body, reply_to:replying?.id ?? null});
+  if (error) { $('text').value = body; alert(error.message); } else { reset(); load(); }
 };
 $('text').oninput = () => { if (Date.now() - lastTyping > 1500) { lastTyping = Date.now(); room.send({type:'broadcast', event:'typing', payload:{}}); } };
 $('back').onclick = () => { sb.removeChannel(room); cur = null; show('home'); list(); };
@@ -130,4 +133,22 @@ async function remove(m) {
   if (m.file_path) check(await sb.storage.from('media').remove([m.file_path]));
   check(await sb.from('messages').delete().eq('id', m.id));
   load();
+}
+
+function reset() {
+  if (editing) $('text').value = '';
+  replying = editing = null; $('ctx').hidden = $('actions').hidden = true;
+}
+function context(label) { $('ctx').querySelector('small').textContent = label; $('ctx').hidden = false; $('text').focus(); }
+$('ctx').querySelector('button').onclick = reset;
+function actions(m) {
+  const button = (label, fn) => { const b = el('button', label); b.onclick = async () => { $('actions').hidden = true; await fn(); }; return b; };
+  const list = [button('↩ Reply', () => { reset(); replying = m; context('Reply: ' + m.body.slice(0,60)); })];
+  for (const e of ['👍','❤️','😂']) list.push(button(e, async () => { check(await sb.rpc('react', {m:m.id, e})); load(); }));
+  if (m.sender_id === uid) {
+    if (!m.file_path) list.push(button('✏️ Edit', () => { reset(); editing = m; $('text').value = m.body; context('Edit message'); }));
+    list.push(button('🗑 Delete', () => remove(m)));
+  }
+  list.push(button('✕', () => {}));
+  $('actions').replaceChildren(...list); $('actions').hidden = false;
 }
