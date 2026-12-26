@@ -1,3 +1,4 @@
+window.onerror = (m, s, l) => alert('JS error: ' + m + ' @' + l);
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 const urls = new Map();
@@ -7,7 +8,15 @@ const el = (tag, text, cls) => { const e = document.createElement(tag); e.textCo
 const check = ({data, error}) => { if (error) { alert(error.message); throw error; } return data; };
 const status = () => { $('status').textContent = cur && online[cur.other_id] ? 'online' : 'offline'; };
 
-$('login').onclick = async () => { check(await sb.auth.signInWithPassword({email:$('email').value, password:$('pass').value})); start(); };
+$('login').onclick = async () => {
+  try {
+    const r = await sb.auth.signInWithPassword({email:$('email').value, password:$('pass').value});
+    if (r.error) return alert('Login error: ' + r.error.message);
+    start();
+  } catch (e) {
+    alert('Network error: ' + e.name + ' | ' + e.message);
+  }
+};
 $('register').onclick = async () => {
   const username = $('uname').value.trim().toLowerCase();
   if (!/^[a-z0-9_]{3,20}$/.test(username)) return alert('Username: 3-20, a-z 0-9 _');
