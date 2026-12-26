@@ -152,3 +152,15 @@ function actions(m) {
   list.push(button('✕', () => {}));
   $('actions').replaceChildren(...list); $('actions').hidden = false;
 }
+
+const tb = el('button', 'Network test');
+tb.onclick = async () => {
+  const test = async (url, opt) => {
+    try { const r = await fetch(url, opt); return 'OK ' + r.status; }
+    catch (e) { return 'FAIL ' + e.message; }
+  };
+  const g = await test('https://www.google.com/generate_204', {mode:'no-cors'});
+  const s = await test(SUPABASE_URL + '/auth/v1/settings', {headers:{apikey:SUPABASE_KEY}});
+  alert('Google: ' + g + '\nSupabase: ' + s + '\nOnline: ' + navigator.onLine + '\nOrigin: ' + location.origin);
+};
+$('auth').append(tb);
